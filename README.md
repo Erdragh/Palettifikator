@@ -1,25 +1,30 @@
+# Palettifikator
 
-Installation information
-=======
+Simple mod that interjects the texture loading process in Blaze3D's `NativeImage` to run filters on the loaded textures.
 
-This template repository can be directly cloned to get you started with a new
-mod. Simply create a new repository cloned from this one, by following the
-instructions provided by [GitHub](https://docs.github.com/en/repositories/creating-and-managing-repositories/creating-a-repository-from-a-template).
+The idea stems from a conversation on the NeoForge Discord, where a user asked for a mod reducing the palettes used by modded blocks.
 
-Once you have your clone, simply open the repository in the IDE of your choice. The usual recommendation for an IDE is either IntelliJ IDEA or Eclipse.
+## Status
 
-If at any point you are missing libraries in your IDE, or you've run into problems you can
-run `gradlew --refresh-dependencies` to refresh the local cache. `gradlew clean` to reset everything 
-{this does not affect your code} and then start the process again.
+Right now, it just runs a weighted median cut on the colors in the texture and reassigns them. The default `k` is 4, meaning textures will have at most 4 different colors (not counting the alpha channel).
 
-Mapping Names:
-============
-By default, the MDK is configured to use the official mapping names from Mojang for methods and fields 
-in the Minecraft codebase. These names are covered by a specific license. All modders should be aware of this
-license. For the latest license text, refer to the mapping file itself, or the reference copy here:
-https://github.com/NeoForged/NeoForm/blob/main/Mojang.md
+## Plans
 
-Additional Resources: 
-==========
-Community Documentation: https://docs.neoforged.net/  
-NeoForged Discord: https://discord.neoforged.net/
+Weighted Median Cut is a fairly simplistic algorithm, more advanced filters that preserve texture continuity (for example between grass and dirt blocks), could be implemented in the future.
+
+The mod is architectured to allow configuring which filter to use, although right now the only one available is `palettifikator:weighted_median_cut`.
+
+## The config file
+
+Due to mixing into a fairly fundamental part of Minecraft, the config is not managed using Neo's APIs, but rather implemented manually by parsing the JSON.
+Hence, no default config file will be generated, although here's the expected layout:
+
+```json
+{
+  "enabled": true,
+  "quantizer": "palettifikator:weighted_median_cut",
+  "weightedMedianCut": {
+    "k": 4
+  }
+}
+```
