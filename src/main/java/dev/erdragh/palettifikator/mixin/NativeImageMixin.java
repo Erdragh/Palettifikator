@@ -17,6 +17,9 @@ public abstract class NativeImageMixin {
     @WrapOperation(method = "read(Lcom/mojang/blaze3d/platform/NativeImage$Format;Ljava/nio/ByteBuffer;)Lcom/mojang/blaze3d/platform/NativeImage;", at = @At(value = "INVOKE", target = "Lorg/lwjgl/stb/STBImage;stbi_load_from_memory(Ljava/nio/ByteBuffer;Ljava/nio/IntBuffer;Ljava/nio/IntBuffer;Ljava/nio/IntBuffer;I)Ljava/nio/ByteBuffer;"))
     private static ByteBuffer palettifikator$modifyStbLoadedImage(ByteBuffer buffer, IntBuffer x, IntBuffer y, IntBuffer channels_in_file, int desired_channels, Operation<ByteBuffer> original, NativeImage.Format format) {
         final var loadedImage = original.call(buffer, x, y, channels_in_file, desired_channels);
+
+        if (!PalettifikatorConfig.CONFIG.enabled) return loadedImage;
+
         int width = x.get(0);
         int height = y.get(0);
 
@@ -59,14 +62,4 @@ public abstract class NativeImageMixin {
 
         return loadedImage;
     }
-
-//    @Inject(method = "read(Lcom/mojang/blaze3d/platform/NativeImage$Format;Ljava/nio/ByteBuffer;)Lcom/mojang/blaze3d/platform/NativeImage;", at = @At("RETURN"))
-//    private static void palettifikator$debugSaveTextures(NativeImage.Format format, ByteBuffer textureData, CallbackInfoReturnable<NativeImage> cir) {
-//        final var image = cir.getReturnValue();
-//        try {
-//            image.writeToFile(Path.of(".", "palettifikator", image.hashCode() + ".png"));
-//        } catch (IOException e) {
-//            e.printStackTrace();
-//        }
-//    }
 }

@@ -8,7 +8,7 @@ public class WeightedMedianCutConfig {
 
     public WeightedMedianCutConfig(@Nullable JsonObject json) {
         if (json == null) {
-            k = 12;
+            k = 4;
         } else {
             this.k = json.get("k").getAsInt();
         }
