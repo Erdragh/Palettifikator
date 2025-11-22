@@ -3,15 +3,14 @@ package dev.erdragh.palettifikator.mixin;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.mojang.blaze3d.platform.NativeImage;
+import dev.erdragh.palettifikator.PalettifikatorClient;
+import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-import java.io.IOException;
+import java.awt.*;
 import java.nio.ByteBuffer;
 import java.nio.IntBuffer;
-import java.nio.file.Path;
 
 @Mixin(NativeImage.class)
 public abstract class NativeImageMixin {
@@ -20,29 +19,54 @@ public abstract class NativeImageMixin {
         final var loadedImage = original.call(buffer, x, y, channels_in_file, desired_channels);
         int width = x.get(0);
         int height = y.get(0);
-        int components = channels_in_file.get(0);
 
-        if (width > 16 || height > 16) return loadedImage;
+        // collect colors used in texture
+        final var usedColors = new Object2IntOpenHashMap<Color>();
+        for (int i = 0; i < width * height; i++) {
+            int index = i * desired_channels;
 
-        System.out.println("Width: " + width + " Height: " + height + " Components: " + components + " Desired Channels: " + desired_channels + " Format: " + format);
+            int r = loadedImage.get(index) & 0xFF;
+            int g = loadedImage.get(index + 1) & 0xFF;
+            int b = loadedImage.get(index + 2) & 0xFF;
+
+            if (desired_channels > 3) {
+                int a = loadedImage.get(index + 3) & 0xFF;
+                if (a == 0) continue;
+            }
+
+            usedColors.computeInt(new Color(r, g, b), (c, oldCount) -> (oldCount == null ? 0 : oldCount) + 1);
+        }
+
+        // remap colors into palette
+        final var remapped = PalettifikatorClient.quantizer.quantize(usedColors);
 
         for (int i = 0; i < width * height; i++) {
             int index = i * desired_channels;
 
-            loadedImage.put(index, (byte) 255);
+            int r = loadedImage.get(index) & 0xFF;
+            int g = loadedImage.get(index + 1) & 0xFF;
+            int b = loadedImage.get(index + 2) & 0xFF;
+
+            Color remappedColor = remapped.get(new Color(r, g, b));
+            if (remappedColor == null) {
+                continue;
+            }
+
+            loadedImage.put(index + 0, (byte) remappedColor.getRed());
+            loadedImage.put(index + 1, (byte) remappedColor.getGreen());
+            loadedImage.put(index + 2, (byte) remappedColor.getBlue());
         }
 
         return loadedImage;
     }
 
-    @Inject(method = "read(Lcom/mojang/blaze3d/platform/NativeImage$Format;Ljava/nio/ByteBuffer;)Lcom/mojang/blaze3d/platform/NativeImage;", at = @At("RETURN"))
-    private static void palettifikator$debugSaveTextures(NativeImage.Format format, ByteBuffer textureData, CallbackInfoReturnable<NativeImage> cir) {
-        final var image = cir.getReturnValue();
-        if (image.getWidth() > 16 || image.getHeight() > 16) return;
-        try {
-            image.writeToFile(Path.of(".", "palettifikator", image.hashCode() + ".png"));
-        } catch (IOException e) {
-            e.printStackTrace();
-        }
-    }
+//    @Inject(method = "read(Lcom/mojang/blaze3d/platform/NativeImage$Format;Ljava/nio/ByteBuffer;)Lcom/mojang/blaze3d/platform/NativeImage;", at = @At("RETURN"))
+//    private static void palettifikator$debugSaveTextures(NativeImage.Format format, ByteBuffer textureData, CallbackInfoReturnable<NativeImage> cir) {
+//        final var image = cir.getReturnValue();
+//        try {
+//            image.writeToFile(Path.of(".", "palettifikator", image.hashCode() + ".png"));
+//        } catch (IOException e) {
+//            e.printStackTrace();
+//        }
+//    }
 }
