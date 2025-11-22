@@ -1,17 +1,12 @@
 package dev.erdragh.palettifikator;
 
+import dev.erdragh.palettifikator.config.PalettifikatorConfig;
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
 
 import java.awt.Color;
 import java.util.*;
 
 public class WeightedMedianCut implements ColorQuantizer {
-    private int k;
-
-    WeightedMedianCut(int k) {
-        this.k = k;
-    }
-
     private record ColorCount(Color c, int count) {
         int getRed() {
             return c.getRed();
@@ -73,10 +68,11 @@ public class WeightedMedianCut implements ColorQuantizer {
     @Override
     public Map<Color, Color> quantize(Object2IntMap<Color> freqMap) {
         if (freqMap.isEmpty()) return Collections.emptyMap();
+        final int k = PalettifikatorConfig.CONFIG.weightedMedianCut.getK();
 
         List<ColorCount> all = new ArrayList<>(freqMap.size());
         for (Color c : freqMap.keySet()) {
-            int w = freqMap.get(c);
+            int w = freqMap.getInt(c);
             if (w > 0) all.add(new ColorCount(c, w));
         }
 

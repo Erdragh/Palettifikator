@@ -3,7 +3,7 @@ package dev.erdragh.palettifikator.mixin;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.mojang.blaze3d.platform.NativeImage;
-import dev.erdragh.palettifikator.PalettifikatorClient;
+import dev.erdragh.palettifikator.config.PalettifikatorConfig;
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -38,7 +38,7 @@ public abstract class NativeImageMixin {
         }
 
         // remap colors into palette
-        final var remapped = PalettifikatorClient.quantizer.quantize(usedColors);
+        final var remapped = PalettifikatorConfig.CONFIG.getColorQuantizer().quantize(usedColors);
 
         for (int i = 0; i < width * height; i++) {
             int index = i * desired_channels;
